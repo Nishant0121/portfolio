@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { motion, useInView } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import SplashCursor from '@/components/ui/SplashCursor';
@@ -57,7 +57,23 @@ const SectionHeader = ({ icon: Icon, title, subtitle }) => (
   </div>
 );
 
+const useIsDesktop = () => {
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(min-width: 1024px)');
+    setIsDesktop(mediaQuery.matches);
+
+    const handler = (e) => setIsDesktop(e.matches);
+    mediaQuery.addEventListener('change', handler);
+    return () => mediaQuery.removeEventListener('change', handler);
+  }, []);
+
+  return isDesktop;
+};
+
 const FullPageSection = ({ children, className = "" }) => {
+  const isDesktop = useIsDesktop();
   const ref = useRef(null);
   const isInView = useInView(ref, {
     amount: 0.3,
@@ -67,10 +83,14 @@ const FullPageSection = ({ children, className = "" }) => {
   return (
     <motion.section
       ref={ref}
-      initial={{ opacity: 0, scale: 0.95, y: 30 }}
-      animate={isInView ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.95, y: 30 }}
-      transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-      className={`min-h-screen flex flex-col justify-center py-20 snap-start ${className}`}
+      initial={isDesktop ? { opacity: 0, scale: 0.95, y: 30 } : false}
+      animate={
+        isDesktop
+          ? (isInView ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.95, y: 30 })
+          : { opacity: 1, scale: 1, y: 0 }
+      }
+      transition={isDesktop ? { duration: 0.8, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }}
+      className={`py-12 lg:py-20 flex flex-col justify-center lg:min-h-screen lg:snap-start ${className}`}
     >
       {children}
     </motion.section>
@@ -79,7 +99,7 @@ const FullPageSection = ({ children, className = "" }) => {
 
 export default function Home() {
   return (
-    <div className="relative h-screen bg-[#151312] text-white font-geist selection:bg-[#c5ff41]/30 overflow-hidden">
+    <div className="relative min-h-screen lg:h-screen bg-[#151312] text-white font-geist selection:bg-[#c5ff41]/30 lg:overflow-hidden">
       {/* <SplashCursor
         DENSITY_DISSIPATION={7.5}
         VELOCITY_DISSIPATION={0.5}
@@ -93,14 +113,14 @@ export default function Home() {
         COLOR="#c5ff41"
       /> */}
 
-      {/* Main Container with Scroll Snapping */}
-      <div className="h-full overflow-y-auto snap-y snap-mandatory scroll-smooth" style={{ "scrollbarWidth": "none" }}>
+      {/* Main Container with Scroll Snapping on Desktop */}
+      <div className="w-full lg:h-full lg:overflow-y-auto lg:snap-y lg:snap-mandatory scroll-smooth" style={{ "scrollbarWidth": "none" }}>
         <div className="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-20 relative">
 
-          <div className="flex flex-col lg:flex-row gap-20">
+          <div className="flex flex-col lg:flex-row gap-12 lg:gap-20">
 
-            {/* SIDEBAR - Fixed on Desktop, Snap section on Mobile */}
-            <aside className="lg:w-95 lg:fixed lg:h-[calc(100vh-160px)] lg:top-20 flex flex-col justify-center lg:justify-between py-20 lg:py-10 z-20 snap-start min-h-screen lg:min-h-0">
+            {/* SIDEBAR - Fixed on Desktop, Normal flow on Mobile */}
+            <aside className="lg:w-95 lg:fixed lg:h-[calc(100vh-160px)] lg:top-20 flex flex-col justify-center lg:justify-between py-10 lg:py-10 z-20 lg:snap-start lg:min-h-0">
               <div className="space-y-8">
                 <div className="relative group w-full max-w-70 lg:mx-0 mx-auto">
                   <div className="absolute -inset-2 bg-gradient-to-r from-[#c5ff41] to-[#f46c38] rounded-3xl blur opacity-10 group-hover:opacity-30 transition duration-1000"></div>
@@ -304,8 +324,8 @@ export default function Home() {
                 </div>
               </FullPageSection>
 
-              {/* FOOTER - As a small snap section */}
-              <section className="py-20 snap-start border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-8">
+              {/* FOOTER */}
+              <section className="py-12 lg:py-20 lg:snap-start border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-8">
                 <p className="text-[#998f8f] text-sm">
                   &copy; {new Date().getFullYear()} {personalInfo.name}. All rights reserved.
                 </p>

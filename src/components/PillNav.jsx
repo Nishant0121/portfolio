@@ -204,7 +204,7 @@ const PillNav = ({
       }
     }
 
-    onMobileMenuClick?.();
+    onMobileMenuClick?.(newState);
   };
 
   const isExternalLink = href =>
@@ -335,7 +335,10 @@ const PillNav = ({
                 <Link
                   to={item.href}
                   className={`mobile-menu-link${activeHref === item.href ? ' is-active' : ''}`}
-                  onClick={() => setIsMobileMenuOpen(false)}
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    onMobileMenuClick?.(false);
+                  }}
                 >
                   {item.label}
                 </Link>
@@ -343,7 +346,10 @@ const PillNav = ({
                 <a
                   href={item.href}
                   className={`mobile-menu-link${activeHref === item.href ? ' is-active' : ''}`}
-                  onClick={() => setIsMobileMenuOpen(false)}
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    onMobileMenuClick?.(false);
+                  }}
                 >
                   {item.label}
                 </a>
