@@ -30,15 +30,20 @@ const PillNav = ({
   const mobileMenuRef = useRef(null);
   const navItemsRef = useRef(null);
   const logoRef = useRef(null);
+  const hasAnimatedRef = useRef(false);
 
   useEffect(() => {
+    let isMounted = true;
+
     const layout = () => {
+      if (!isMounted) return;
       circleRefs.current.forEach(circle => {
         if (!circle?.parentElement) return;
 
         const pill = circle.parentElement;
         const rect = pill.getBoundingClientRect();
         const { width: w, height: h } = rect;
+        if (w === 0 || h === 0) return;
         const R = ((w * w) / 4 + h * h) / (2 * h);
         const D = Math.ceil(2 * R) + 2;
         const delta = Math.ceil(R - Math.sqrt(Math.max(0, R * R - (w * w) / 4))) + 1;
@@ -95,7 +100,8 @@ const PillNav = ({
       gsap.set(menu, { visibility: 'hidden', opacity: 0, scaleY: 1 });
     }
 
-    if (initialLoadAnimation) {
+    if (initialLoadAnimation && !hasAnimatedRef.current) {
+      hasAnimatedRef.current = true;
       const logoEl = logoRef.current;
       const navItems = navItemsRef.current;
 
@@ -118,7 +124,12 @@ const PillNav = ({
       }
     }
 
-    return () => window.removeEventListener('resize', onResize);
+    return () => {
+      isMounted = false;
+      window.removeEventListener('resize', onResize);
+      tlRefs.current.forEach(tl => tl?.kill());
+      activeTweenRefs.current.forEach(tw => tw?.kill());
+    };
   }, [items, ease, initialLoadAnimation]);
 
   const handleEnter = i => {
@@ -204,7 +215,7 @@ const PillNav = ({
       }
     }
 
-    onMobileMenuClick?.();
+    onMobileMenuClick?.(newState);
   };
 
   const isExternalLink = href =>
@@ -227,9 +238,6 @@ const PillNav = ({
 
   return (
     <div className="pill-nav-container flex items-center justify-between" style={cssVars}>
-      <div className={`items-center gap-2 bg-[${baseColor}] p-3 rounded-full ${className} w-fit flex md:hidden`} ref={logoRef}>
-        <span className="text-black focus-within:text-black">Nishant</span>
-      </div>
       <nav className={`pill-nav ${className}`} aria-label="Primary" style={cssVars}>
         {logo && (
           isRouterLink(items?.[0]?.href) ? (
@@ -269,7 +277,7 @@ const PillNav = ({
                     role="menuitem"
                     to={item.href}
                     className={`pill${activeHref === item.href ? ' is-active' : ''}`}
-                    aria-label={item.ariaLabel || item.label}
+                    aria-label={item.ariaLabel || (typeof item.label === 'string' ? item.label : undefined)}
                     onMouseEnter={() => handleEnter(i)}
                     onMouseLeave={() => handleLeave(i)}
                   >
@@ -292,7 +300,7 @@ const PillNav = ({
                     role="menuitem"
                     href={item.href}
                     className={`pill${activeHref === item.href ? ' is-active' : ''}`}
-                    aria-label={item.ariaLabel || item.label}
+                    aria-label={item.ariaLabel || (typeof item.label === 'string' ? item.label : undefined)}
                     onMouseEnter={() => handleEnter(i)}
                     onMouseLeave={() => handleLeave(i)}
                   >
@@ -335,7 +343,10 @@ const PillNav = ({
                 <Link
                   to={item.href}
                   className={`mobile-menu-link${activeHref === item.href ? ' is-active' : ''}`}
-                  onClick={() => setIsMobileMenuOpen(false)}
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    onMobileMenuClick?.(false);
+                  }}
                 >
                   {item.label}
                 </Link>
@@ -343,7 +354,10 @@ const PillNav = ({
                 <a
                   href={item.href}
                   className={`mobile-menu-link${activeHref === item.href ? ' is-active' : ''}`}
-                  onClick={() => setIsMobileMenuOpen(false)}
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    onMobileMenuClick?.(false);
+                  }}
                 >
                   {item.label}
                 </a>

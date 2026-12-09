@@ -34,7 +34,16 @@ export default function DecryptedText({
   clickMode = 'once',
   ...props
 }: DecryptedTextProps) {
-  const [displayText, setDisplayText] = useState<string>(text);
+  const [displayText, setDisplayText] = useState<string>(() => {
+    if (animateOn !== 'click') return text;
+    const pool = useOriginalCharsOnly
+      ? Array.from(new Set(text.split(''))).filter(char => char !== ' ')
+      : characters.split('');
+    return text
+      .split('')
+      .map(char => (char === ' ' || pool.length === 0 ? char : pool[Math.floor(Math.random() * pool.length)]))
+      .join('');
+  });
   const [isAnimating, setIsAnimating] = useState<boolean>(false);
   const [revealedIndices, setRevealedIndices] = useState<Set<number>>(new Set());
   const [hasAnimated, setHasAnimated] = useState<boolean>(false);
@@ -44,6 +53,8 @@ export default function DecryptedText({
   const containerRef = useRef<HTMLSpanElement>(null);
   const orderRef = useRef<number[]>([]);
   const pointerRef = useRef<number>(0);
+  const revealedRef = useRef<Set<number>>(new Set());
+  const isFirstMountRef = useRef<boolean>(true);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const availableChars = useMemo<string[]>(() => {
@@ -113,35 +124,34 @@ export default function DecryptedText({
 
   const encryptInstantly = useCallback(() => {
     const emptySet = new Set<number>();
+    revealedRef.current = emptySet;
     setRevealedIndices(emptySet);
     setDisplayText(shuffleText(text, emptySet));
     setIsDecrypted(false);
   }, [text, shuffleText]);
 
   const triggerDecrypt = useCallback(() => {
+    const emptySet = new Set<number>();
+    revealedRef.current = emptySet;
     if (sequential) {
       orderRef.current = computeOrder(text.length);
       pointerRef.current = 0;
-      setRevealedIndices(new Set());
-    } else {
-      setRevealedIndices(new Set());
     }
+    setRevealedIndices(emptySet);
     setDirection('forward');
     setIsAnimating(true);
   }, [sequential, computeOrder, text.length]);
 
   const triggerReverse = useCallback(() => {
+    const allSet = fillAllIndices();
+    revealedRef.current = allSet;
     if (sequential) {
       // compute forward order then reverse it: we'll remove indices in that order
       orderRef.current = computeOrder(text.length).slice().reverse();
       pointerRef.current = 0;
-      setRevealedIndices(fillAllIndices()); // start fully revealed
-      setDisplayText(shuffleText(text, fillAllIndices()));
-    } else {
-      // non-seq: start from fully revealed as well
-      setRevealedIndices(fillAllIndices());
-      setDisplayText(shuffleText(text, fillAllIndices()));
     }
+    setRevealedIndices(allSet);
+    setDisplayText(shuffleText(text, allSet));
     setDirection('reverse');
     setIsAnimating(true);
   }, [sequential, computeOrder, fillAllIndices, shuffleText, text]);
@@ -177,80 +187,70 @@ export default function DecryptedText({
     };
 
     intervalRef.current = setInterval(() => {
-      setRevealedIndices(prevRevealed => {
-        if (sequential) {
-          // Forward
-          if (direction === 'forward') {
-            if (prevRevealed.size < text.length) {
-              const nextIndex = getNextIndex(prevRevealed);
-              const newRevealed = new Set(prevRevealed);
-              newRevealed.add(nextIndex);
-              setDisplayText(shuffleText(text, newRevealed));
-              return newRevealed;
-            } else {
-              clearInterval(intervalRef.current ?? undefined);
-              setIsAnimating(false);
-              setIsDecrypted(true);
-              return prevRevealed;
-            }
-          }
-          // Reverse
-          if (direction === 'reverse') {
-            if (pointerRef.current < orderRef.current.length) {
-              const idxToRemove = orderRef.current[pointerRef.current++];
-              const newRevealed = new Set(prevRevealed);
-              newRevealed.delete(idxToRemove);
-              setDisplayText(shuffleText(text, newRevealed));
-              if (newRevealed.size === 0) {
-                clearInterval(intervalRef.current ?? undefined);
-                setIsAnimating(false);
-                setIsDecrypted(false);
-              }
-              return newRevealed;
-            } else {
-              clearInterval(intervalRef.current ?? undefined);
-              setIsAnimating(false);
-              setIsDecrypted(false);
-              return prevRevealed;
-            }
-          }
-        } else {
-          // Non-Sequential
-          if (direction === 'forward') {
-            setDisplayText(shuffleText(text, prevRevealed));
-            currentIteration++;
-            if (currentIteration >= maxIterations) {
-              clearInterval(intervalRef.current ?? undefined);
-              setIsAnimating(false);
-              setDisplayText(text);
-              setIsDecrypted(true);
-            }
-            return prevRevealed;
-          }
+      const prevRevealed = revealedRef.current;
 
-          // Non-Sequential Reverse
-          if (direction === 'reverse') {
-            let currentSet = prevRevealed;
-            if (currentSet.size === 0) {
-              currentSet = fillAllIndices();
-            }
-            const removeCount = Math.max(1, Math.ceil(text.length / Math.max(1, maxIterations)));
-            const nextSet = removeRandomIndices(currentSet, removeCount);
-            setDisplayText(shuffleText(text, nextSet));
-            currentIteration++;
-            if (nextSet.size === 0 || currentIteration >= maxIterations) {
+      if (sequential) {
+        if (direction === 'forward') {
+          if (prevRevealed.size < text.length) {
+            const nextIndex = getNextIndex(prevRevealed);
+            const newRevealed = new Set(prevRevealed);
+            newRevealed.add(nextIndex);
+            revealedRef.current = newRevealed;
+            setRevealedIndices(newRevealed);
+            setDisplayText(shuffleText(text, newRevealed));
+          } else {
+            clearInterval(intervalRef.current ?? undefined);
+            setIsAnimating(false);
+            setIsDecrypted(true);
+          }
+        } else if (direction === 'reverse') {
+          if (pointerRef.current < orderRef.current.length) {
+            const idxToRemove = orderRef.current[pointerRef.current++];
+            const newRevealed = new Set(prevRevealed);
+            newRevealed.delete(idxToRemove);
+            revealedRef.current = newRevealed;
+            setRevealedIndices(newRevealed);
+            setDisplayText(shuffleText(text, newRevealed));
+            if (newRevealed.size === 0) {
               clearInterval(intervalRef.current ?? undefined);
               setIsAnimating(false);
               setIsDecrypted(false);
-              // ensure final scrambled state
-              setDisplayText(shuffleText(text, new Set()));
-              return new Set();
             }
-            return nextSet;
+          } else {
+            clearInterval(intervalRef.current ?? undefined);
+            setIsAnimating(false);
+            setIsDecrypted(false);
           }
         }
-        return prevRevealed;
-      });
+      } else {
+        if (direction === 'forward') {
+          setDisplayText(shuffleText(text, prevRevealed));
+          currentIteration++;
+          if (currentIteration >= maxIterations) {
+            clearInterval(intervalRef.current ?? undefined);
+            setIsAnimating(false);
+            setDisplayText(text);
+            setIsDecrypted(true);
+          }
+        } else if (direction === 'reverse') {
+          const currentSet = prevRevealed.size === 0 ? fillAllIndices() : prevRevealed;
+          const removeCount = Math.max(1, Math.ceil(text.length / Math.max(1, maxIterations)));
+          const nextSet = removeRandomIndices(currentSet, removeCount);
+          revealedRef.current = nextSet;
+          setRevealedIndices(nextSet);
+          setDisplayText(shuffleText(text, nextSet));
+          currentIteration++;
+          if (nextSet.size === 0 || currentIteration >= maxIterations) {
+            clearInterval(intervalRef.current ?? undefined);
+            const emptySet = new Set<number>();
+            revealedRef.current = emptySet;
+            setRevealedIndices(emptySet);
+            setIsAnimating(false);
+            setIsDecrypted(false);
+            setDisplayText(shuffleText(text, emptySet));
+          }
+        }
+      }
     }, speed);
     return () => clearInterval(intervalRef.current ?? undefined);
   }, [
@@ -263,9 +263,7 @@ export default function DecryptedText({
     shuffleText,
     direction,
     fillAllIndices,
-    removeRandomIndices,
-    characters,
-    useOriginalCharsOnly
+    removeRandomIndices
   ]);
 
   /* Click Behaviour */
@@ -292,7 +290,9 @@ export default function DecryptedText({
   const triggerHoverDecrypt = useCallback(() => {
     if (isAnimating) return;
 
-    setRevealedIndices(new Set());
+    const emptySet = new Set<number>();
+    revealedRef.current = emptySet;
+    setRevealedIndices(emptySet);
     setIsDecrypted(false);
     setDisplayText(text);
     setDirection('forward');
@@ -301,8 +301,10 @@ export default function DecryptedText({
 
   const resetToPlainText = useCallback(() => {
     clearInterval(intervalRef.current ?? undefined);
+    const emptySet = new Set<number>();
+    revealedRef.current = emptySet;
     setIsAnimating(false);
-    setRevealedIndices(new Set());
+    setRevealedIndices(emptySet);
     setDisplayText(text);
     setIsDecrypted(true);
     setDirection('forward');
@@ -339,16 +341,25 @@ export default function DecryptedText({
   }, [animateOn, hasAnimated, triggerDecrypt]);
 
   useEffect(() => {
-    if (animateOn === 'click') {
-      setTimeout(() => {
-        encryptInstantly();
-      }, 0);
-    } else {
-      setDisplayText(text);
-      setIsDecrypted(true);
+    if (isFirstMountRef.current) {
+      isFirstMountRef.current = false;
+      return;
     }
-    setRevealedIndices(new Set());
-    setDirection('forward');
+
+    const timer = setTimeout(() => {
+      if (animateOn === 'click') {
+        encryptInstantly();
+      } else {
+        const emptySet = new Set<number>();
+        revealedRef.current = emptySet;
+        setDisplayText(text);
+        setIsDecrypted(true);
+        setRevealedIndices(emptySet);
+      }
+      setDirection('forward');
+    }, 0);
+
+    return () => clearTimeout(timer);
   }, [animateOn, text, encryptInstantly]);
 
   const animateProps =

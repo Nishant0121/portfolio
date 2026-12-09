@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import DecryptedText from './ui/DecryptedText';
 import Squares from './ui/Squares';
 import './LoadingScreen.css';
@@ -7,6 +7,11 @@ const LoadingScreen = ({ onLoadingComplete }) => {
   const [isMinTimePassed, setMinTimePassed] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
+  const onLoadingCompleteRef = useRef(onLoadingComplete);
+
+  useEffect(() => {
+    onLoadingCompleteRef.current = onLoadingComplete;
+  }, [onLoadingComplete]);
 
   useEffect(() => {
     // Condition 1: Minimum 5 seconds
@@ -37,11 +42,11 @@ const LoadingScreen = ({ onLoadingComplete }) => {
       setIsExiting(true);
       // Wait for curtain animation to complete before notifying App.jsx
       const exitTimer = setTimeout(() => {
-        onLoadingComplete();
+        onLoadingCompleteRef.current?.();
       }, 800); // Matches the CSS transition duration
       return () => clearTimeout(exitTimer);
     }
-  }, [isMinTimePassed, isLoaded, onLoadingComplete]);
+  }, [isMinTimePassed, isLoaded]);
 
   return (
     <div className={`loading-screen-container ${isExiting ? 'exit-curtain' : ''}`}>
@@ -58,7 +63,6 @@ const LoadingScreen = ({ onLoadingComplete }) => {
         <DecryptedText
           text="NISHANT / PORTFOLIO"
           animateOn="view"
-          revealVideo={false}
           className="loading-text"
           encryptedClassName="loading-text-encrypted"
           speed={100}
