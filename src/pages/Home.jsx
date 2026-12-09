@@ -1,9 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { motion, useInView } from 'framer-motion';
+import { motion, useInView } from 'motion/react';
 import { Link } from 'react-router-dom';
-import SplashCursor from '@/components/ui/SplashCursor';
 import ShinyText from '@/components/ui/ShinyText';
-import MagicBento from '@/components/MagicBento';
 import {
   Mail,
   ExternalLink,
@@ -29,8 +27,7 @@ import {
   experiences,
   projects,
   skillCategories,
-  awards,
-  resumeBentoData
+  awards
 } from '@/data/portfolioData';
 
 const getSkillIcon = (iconName) => {
@@ -58,7 +55,9 @@ const SectionHeader = ({ icon: Icon, title, subtitle }) => (
 );
 
 const useIsDesktop = () => {
-  const [isDesktop, setIsDesktop] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : false
+  );
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(min-width: 1024px)');
@@ -76,21 +75,21 @@ const FullPageSection = ({ children, className = "" }) => {
   const isDesktop = useIsDesktop();
   const ref = useRef(null);
   const isInView = useInView(ref, {
-    amount: 0.3,
-    once: false
+    amount: 0.05,
+    once: true
   });
 
   return (
     <motion.section
       ref={ref}
-      initial={isDesktop ? { opacity: 0, scale: 0.95, y: 30 } : false}
+      initial={isDesktop ? { opacity: 0, scale: 0.96, y: 24 } : false}
       animate={
         isDesktop
-          ? (isInView ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.95, y: 30 })
+          ? (isInView ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.96, y: 24 })
           : { opacity: 1, scale: 1, y: 0 }
       }
-      transition={isDesktop ? { duration: 0.8, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }}
-      className={`py-12 lg:py-20 flex flex-col justify-center lg:min-h-screen lg:snap-start ${className}`}
+      transition={isDesktop ? { duration: 0.65, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }}
+      className={`py-12 lg:py-16 flex flex-col justify-center lg:min-h-[calc(100vh-80px)] lg:snap-start ${className}`}
     >
       {children}
     </motion.section>
@@ -99,31 +98,21 @@ const FullPageSection = ({ children, className = "" }) => {
 
 export default function Home() {
   return (
-    <div className="relative min-h-screen lg:h-screen bg-[#151312] text-white font-geist selection:bg-[#c5ff41]/30 lg:overflow-hidden">
-      {/* <SplashCursor
-        DENSITY_DISSIPATION={7.5}
-        VELOCITY_DISSIPATION={0.5}
-        PRESSURE={0.05}
-        CURL={3}
-        SPLAT_RADIUS={0.03}
-        SPLAT_FORCE={3000}
-        COLOR_UPDATE_SPEED={2}
-        SHADING={false}
-        RAINBOW_MODE={false}
-        COLOR="#c5ff41"
-      /> */}
-
+    <div className="relative flex-1 lg:flex-none lg:h-[calc(100vh-80px)] bg-[#151312] text-white font-geist selection:bg-[#c5ff41]/30 lg:overflow-hidden">
       {/* Main Container with Scroll Snapping on Desktop */}
-      <div className="w-full lg:h-full lg:overflow-y-auto lg:snap-y lg:snap-mandatory scroll-smooth" style={{ "scrollbarWidth": "none" }}>
+      <div className="w-full lg:h-full lg:overflow-y-auto lg:snap-y lg:snap-proximity scroll-smooth" style={{ scrollbarWidth: "none" }}>
         <div className="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-20 relative">
 
           <div className="flex flex-col lg:flex-row gap-12 lg:gap-20">
 
-            {/* SIDEBAR - Fixed on Desktop, Normal flow on Mobile */}
-            <aside className="lg:w-95 lg:fixed lg:h-[calc(100vh-160px)] lg:top-20 flex flex-col justify-center lg:justify-between py-10 lg:py-10 z-20 lg:snap-start lg:min-h-0">
-              <div className="space-y-8">
-                <div className="relative group w-full max-w-70 lg:mx-0 mx-auto">
-                  <div className="absolute -inset-2 bg-gradient-to-r from-[#c5ff41] to-[#f46c38] rounded-3xl blur opacity-10 group-hover:opacity-30 transition duration-1000"></div>
+            {/* SIDEBAR - Sticky on Desktop, Normal flow on Mobile */}
+            <aside
+              className="lg:w-[340px] xl:w-[360px] shrink-0 lg:sticky lg:top-0 lg:h-[calc(100vh-80px)] lg:overflow-y-auto flex flex-col justify-center lg:justify-between py-8 lg:py-5 z-20"
+              style={{ scrollbarWidth: "none" }}
+            >
+              <div className="space-y-4 2xl:space-y-6">
+                <div className="relative group w-full max-w-[200px] 2xl:max-w-[250px] lg:mx-0 mx-auto">
+                  {/* <div className="absolute -inset-2 bg-gradient-to-r from-[#c5ff41] to-[#f46c38] rounded-3xl blur opacity-10 group-hover:opacity-30 transition duration-1000"></div> */}
                   <div className="relative aspect-[4/5] rounded-3xl overflow-hidden border border-white/5 bg-[#1a1817]">
                     <img
                       src="/images/nishant_1.png"
@@ -133,50 +122,47 @@ export default function Home() {
                   </div>
                 </div>
 
-                <div className="space-y-6 text-center lg:text-left">
-                  <div className="space-y-3">
-                    <h1 className="text-4xl font-bold tracking-tight">{personalInfo.name}</h1>
-                    <p className="text-[#998f8f] leading-relaxed max-w-[320px] mx-auto lg:mx-0">
+                <div className="space-y-3 2xl:space-y-5 text-center lg:text-left">
+                  <div className="space-y-1.5">
+                    <h1 className="text-3xl 2xl:text-4xl font-bold tracking-tight">{personalInfo.name}</h1>
+                    <p className="text-[#998f8f] text-sm 2xl:text-base leading-relaxed max-w-[320px] mx-auto lg:mx-0">
                       {personalInfo.role}
                     </p>
                   </div>
 
-                  <div className="space-y-3">
+                  <div className="space-y-2">
                     <a href={`tel:${personalInfo.phone.replace(/\s+/g, '')}`} className="flex items-center justify-center lg:justify-start gap-3 text-[#998f8f] hover:text-[#c5ff41] transition-colors">
                       <Phone size={16} className="text-[#c5ff41]" />
                       <span className="text-sm font-medium">{personalInfo.phone}</span>
                     </a>
                     <a href={`mailto:${personalInfo.email}`} className="flex items-center justify-center lg:justify-start gap-3 text-[#998f8f] hover:text-[#c5ff41] transition-colors">
                       <Mail size={16} className="text-[#c5ff41]" />
-                      <span className="text-sm font-medium text-xs md:text-sm">{personalInfo.email}</span>
+                      <span className="text-xs md:text-sm font-medium">{personalInfo.email}</span>
                     </a>
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-4 mt-12 lg:mt-0 px-4 lg:px-0">
+              <div className="space-y-3 mt-8 lg:mt-4 px-4 lg:px-0">
                 <div className="flex flex-wrap justify-center lg:justify-start gap-3">
-                  <a href={personalInfo.github} target="_blank" rel="noreferrer" title="GitHub" className="p-3.5 rounded-2xl bg-white/5 border border-white/10 hover:bg-[#c5ff41] hover:text-black transition-all">
+                  <a href={personalInfo.github} target="_blank" rel="noreferrer" title="GitHub" className="p-3 rounded-2xl bg-white/5 border border-white/10 hover:bg-[#c5ff41] hover:text-black transition-all">
                     <FolderGit2 size={18} />
                   </a>
-                  <a href={personalInfo.website} target="_blank" rel="noreferrer" title="Live Site" className="p-3.5 rounded-2xl bg-white/5 border border-white/10 hover:bg-[#c5ff41] hover:text-black transition-all">
+                  <a href={personalInfo.website} target="_blank" rel="noreferrer" title="Live Site" className="p-3 rounded-2xl bg-white/5 border border-white/10 hover:bg-[#c5ff41] hover:text-black transition-all">
                     <ExternalLink size={18} />
                   </a>
                 </div>
 
                 <Link to="/contact" className="block w-full">
-                  <button className="w-full py-4 rounded-2xl bg-[#c5ff41] text-black font-bold text-base hover:bg-[#b0f030] transition-colors shadow-lg shadow-[#c5ff41]/10">
+                  <button className="w-full py-3.5 rounded-2xl bg-[#c5ff41] text-black font-bold text-base hover:bg-[#b0f030] transition-colors shadow-lg shadow-[#c5ff41]/10">
                     Let's Work Together
                   </button>
                 </Link>
               </div>
             </aside>
 
-            {/* SPACER for fixed sidebar on desktop */}
-            <div className="hidden lg:block lg:w-[380px] shrink-0" />
-
             {/* CONTENT SECTIONS */}
-            <main className="flex-1 lg:max-w-[800px] z-10">
+            <div className="flex-1 lg:max-w-[800px] z-10">
 
               {/* HERO SECTION */}
               <FullPageSection>
@@ -342,7 +328,7 @@ export default function Home() {
                 </div>
               </section>
 
-            </main>
+            </div>
           </div>
         </div>
       </div>

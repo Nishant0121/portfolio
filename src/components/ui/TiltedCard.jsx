@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import React, { useRef } from 'react';
+import { motion, useMotionValue, useSpring, useTransform } from 'motion/react';
 
 export default function TiltedCard({
   imageSrc,
@@ -47,11 +47,11 @@ export default function TiltedCard({
   return (
     <div
       className="relative flex items-center justify-center"
-      style={{ height: containerHeight, width: containerWidth }}
+      style={{ height: containerHeight, width: containerWidth, perspective: "1000px" }}
     >
       <motion.div
         ref={ref}
-        className="relative overflow-hidden rounded-2xl bg-[#1a1817] border border-white/10 shadow-2xl cursor-pointer"
+        className="relative rounded-2xl bg-[#1a1817] border border-white/10 shadow-2xl cursor-pointer"
         style={{
           height: imageHeight,
           width: imageWidth,
@@ -63,21 +63,24 @@ export default function TiltedCard({
         onMouseLeave={handleMouseLeave}
         whileHover={{ scale: scaleOnHover }}
       >
-        <div style={{ transform: "translateZ(50px)", transformStyle: "preserve-3d" }} className="w-full h-full relative">
+        <div className="w-full h-full relative rounded-2xl overflow-hidden">
           <img
             src={imageSrc}
             alt={altText}
             className="w-full h-full object-cover transition-all duration-500 opacity-80 group-hover:opacity-100"
           />
-          {overlayContent && (
-            <div className="absolute inset-0 z-20">
-              {overlayContent}
-            </div>
-          )}
         </div>
+        {overlayContent && (
+          <div
+            className="absolute inset-0 z-20 rounded-2xl overflow-hidden"
+            style={{ transform: "translateZ(30px)", transformStyle: "preserve-3d" }}
+          >
+            {overlayContent}
+          </div>
+        )}
       </motion.div>
       {showTooltip && captionText && (
-        <div 
+        <div
           className="absolute bottom-6 left-6 z-30 text-white font-bold text-xl drop-shadow-lg pointer-events-none"
           style={{ transform: "translateZ(75px)" }}
         >

@@ -3,7 +3,7 @@ import { personalInfo, education, skillCategories, awards } from '../data/portfo
 
 export default function About() {
   return (
-    <div className="max-w-4xl mx-auto py-20 px-6 text-white font-geist">
+    <div className="max-w-4xl mx-auto py-12 md:py-16 px-6 text-white font-geist">
       <h1 className="text-4xl md:text-6xl font-black mb-8 tracking-tighter">
         ABOUT <span className="text-[#c5ff41]">ME</span>
       </h1>

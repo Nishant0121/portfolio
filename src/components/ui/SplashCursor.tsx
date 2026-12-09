@@ -130,7 +130,7 @@ export default function SplashCursor({
 
       const isWebGL2 = 'drawBuffers' in gl;
 
-      let supportLinearFiltering = false;
+      let supportLinearFiltering: boolean;
       let halfFloat = null;
 
       if (isWebGL2) {
@@ -145,7 +145,7 @@ export default function SplashCursor({
 
       const halfFloatTexType = isWebGL2
         ? (gl as WebGL2RenderingContext).HALF_FLOAT
-        : (halfFloat && (halfFloat as any).HALF_FLOAT_OES) || 0;
+        : (halfFloat as { HALF_FLOAT_OES?: number } | null)?.HALF_FLOAT_OES || 0;
 
       let formatRGBA: { internalFormat: number; format: number } | null;
       let formatRG: { internalFormat: number; format: number } | null;

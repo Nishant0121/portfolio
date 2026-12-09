@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { motion, AnimatePresence, useScroll, useMotionValueEvent } from 'framer-motion';
+import { motion, AnimatePresence, useScroll, useMotionValueEvent } from 'motion/react';
 import { Home, User, FolderGit2, Mail, Menu, X, ChevronRight, ArrowUpRight } from 'lucide-react';
 import PillNav from './PillNav';
 import { personalInfo } from '../data/portfolioData';
@@ -90,16 +90,20 @@ export default function Navbar() {
   });
 
   // Desktop PillNav items configuration
-  const desktopItems = navItems.map((item) => ({
-    label: (
-      <div className="flex items-center gap-2">
-        <item.icon size={18} />
-        <span className="block">{item.name}</span>
-      </div>
-    ),
-    href: item.path,
-    ariaLabel: item.name,
-  }));
+  const desktopItems = useMemo(
+    () =>
+      navItems.map((item) => ({
+        label: (
+          <div className="flex items-center gap-2">
+            <item.icon size={18} />
+            <span className="block">{item.name}</span>
+          </div>
+        ),
+        href: item.path,
+        ariaLabel: item.name,
+      })),
+    []
+  );
 
   return (
     <>
@@ -107,7 +111,7 @@ export default function Navbar() {
           DESKTOP NAVBAR (Screens >= 768px)
           Preserves original PillNav with GSAP hover effect
          ========================================= */}
-      <nav className="hidden md:flex justify-center items-center p-4 bg-transparent w-full">
+      <nav className="hidden md:flex justify-center items-center h-20 px-4 bg-transparent w-full shrink-0">
         <PillNav
           items={desktopItems}
           activeHref={location.pathname}
@@ -123,6 +127,19 @@ export default function Navbar() {
           MOBILE NAVBAR (Screens < 768px)
           Modern Glassmorphism Dock + Auto-Hide Header
          ========================================= */}
+      <AnimatePresence>
+        {isMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setIsMenuOpen(false)}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden"
+          />
+        )}
+      </AnimatePresence>
+
       <motion.header
         variants={{
           visible: { y: 0, opacity: 1 },
@@ -130,7 +147,8 @@ export default function Navbar() {
         }}
         animate={hidden ? 'hidden' : 'visible'}
         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-        className="sticky top-0 z-50 w-full px-4 pt-3 pb-1 md:hidden"
+        aria-hidden={hidden}
+        className={`sticky top-0 z-50 w-full px-4 pt-3 pb-1 md:hidden ${hidden ? 'pointer-events-none' : ''}`}
       >
         {/* Floating Top Capsule Bar */}
         <div className="flex items-center justify-between px-3 py-2 rounded-full bg-[#1a1817]/90 backdrop-blur-xl border border-white/10 shadow-lg shadow-black/50">
@@ -190,25 +208,13 @@ export default function Navbar() {
         {/* Mobile Menu Popover Card with AnimatePresence */}
         <AnimatePresence>
           {isMenuOpen && (
-            <>
-              {/* Tap Outside Backdrop */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                onClick={() => setIsMenuOpen(false)}
-                className="fixed inset-0 bg-black/60 backdrop-blur-sm -z-10"
-              />
-
-              {/* Menu Card */}
-              <motion.div
-                initial={{ opacity: 0, y: -12, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -12, scale: 0.97 }}
-                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                className="mt-2.5 rounded-3xl bg-[#1a1817]/95 backdrop-blur-2xl border border-white/10 p-4 shadow-2xl shadow-black/80 flex flex-col gap-3.5 overflow-hidden"
-              >
+            <motion.div
+              initial={{ opacity: 0, y: -12, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -12, scale: 0.97 }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-2.5 rounded-3xl bg-[#1a1817]/95 backdrop-blur-2xl border border-white/10 p-4 shadow-2xl shadow-black/80 flex flex-col gap-3.5 overflow-hidden"
+            >
                 {/* Status Bar */}
                 <div className="flex items-center justify-between px-3 py-2 rounded-2xl bg-white/[0.03] border border-white/5 text-xs text-[#998f8f]">
                   <span className="flex items-center gap-2">
@@ -323,7 +329,6 @@ export default function Navbar() {
                   </div>
                 </div>
               </motion.div>
-            </>
           )}
         </AnimatePresence>
       </motion.header>

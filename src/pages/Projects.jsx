@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import TiltedCard from '../components/ui/TiltedCard';
 import BlurText from '../components/ui/BlurText';
 import { FolderGit2, ExternalLink } from 'lucide-react';
@@ -8,7 +8,7 @@ import { projects } from '../data/portfolioData';
 
 export default function Projects() {
   return (
-    <div className="min-h-screen bg-[#151312] text-white py-20 px-6 font-geist">
+    <div className="flex-1 bg-[#151312] text-white py-12 md:py-16 px-6 font-geist">
       <div className="max-w-6xl mx-auto">
         <div className="mb-16">
           <BlurText
@@ -40,7 +40,7 @@ export default function Projects() {
                 rotateAmplitude={10}
                 scaleOnHover={1.02}
                 overlayContent={
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#151312] via-black/60 to-black/30 group-hover:bg-black/30 transition-colors flex flex-col justify-end p-6 md:p-8">
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#151312] via-black/70 to-black/30 group-hover:via-black/55 transition-colors flex flex-col justify-end p-6 md:p-8">
                     <div className="space-y-2 translate-z-20">
                       <p className="text-[#c5ff41] font-bold text-xs tracking-widest uppercase">{project.subtitle}</p>
                       <h3 className="text-2xl md:text-3xl font-black text-white leading-tight">{project.title}</h3>

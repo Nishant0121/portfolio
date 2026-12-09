@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect } from 'react';
 
 const Squares = ({
   direction = 'right',
@@ -12,7 +12,7 @@ const Squares = ({
   const numSquaresX = useRef(0);
   const numSquaresY = useRef(0);
   const gridOffset = useRef({ x: 0, y: 0 });
-  const [hoveredSquare, setHoveredSquare] = useState(null);
+  const hoveredSquareRef = useRef(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -61,7 +61,8 @@ const Squares = ({
           const posX = x * squareSize + (gridOffset.current.x - squareSize);
           const posY = y * squareSize + (gridOffset.current.y - squareSize);
 
-          if (hoveredSquare && hoveredSquare.x === x && hoveredSquare.y === y) {
+          const hovered = hoveredSquareRef.current;
+          if (hovered && hovered.x === x && hovered.y === y) {
             ctx.fillStyle = hoverFillColor;
             ctx.fillRect(posX, posY, squareSize, squareSize);
           }
@@ -79,17 +80,19 @@ const Squares = ({
       window.removeEventListener('resize', resizeCanvas);
       if (requestRef.current) cancelAnimationFrame(requestRef.current);
     };
-  }, [direction, speed, borderColor, squareSize, hoverFillColor, hoveredSquare]);
+  }, [direction, speed, borderColor, squareSize, hoverFillColor]);
 
   const handleMouseMove = (event) => {
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
     const x = Math.floor((event.clientX - rect.left - (gridOffset.current.x - squareSize)) / squareSize);
     const y = Math.floor((event.clientY - rect.top - (gridOffset.current.y - squareSize)) / squareSize);
-    setHoveredSquare({ x, y });
+    hoveredSquareRef.current = { x, y };
   };
 
-  const handleMouseLeave = () => setHoveredSquare(null);
+  const handleMouseLeave = () => {
+    hoveredSquareRef.current = null;
+  };
 
   return (
     <canvas
